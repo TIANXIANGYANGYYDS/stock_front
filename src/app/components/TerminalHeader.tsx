@@ -3,6 +3,7 @@ import {
   Activity,
   BarChart3,
   CandlestickChart,
+  Coins,
   MessageSquareQuote,
   Newspaper,
   Orbit,
@@ -23,7 +24,7 @@ import {
   quoteTone,
 } from '../lib/realtime-format';
 
-export type WorkspaceView = 'decision' | 'market' | 'news' | 'creators' | 'quant' | 'sentiment';
+export type WorkspaceView = 'decision' | 'market' | 'news' | 'creators' | 'quant' | 'sentiment' | 'xauusd';
 
 interface TerminalHeaderProps {
   activeView: WorkspaceView;
@@ -83,6 +84,7 @@ export function TerminalHeader({
     { id: 'decision', label: '决策工作台', icon: CandlestickChart },
     { id: 'quant', label: '量化影子盘', icon: Orbit },
     { id: 'sentiment', label: '情绪周期', icon: Waves },
+    { id: 'xauusd', label: '黄金策略', icon: Coins },
     { id: 'market', label: '市场洞察', icon: BarChart3 },
     { id: 'news', label: '实时资讯', icon: Newspaper },
     { id: 'creators', label: '博主观点', icon: MessageSquareQuote },
@@ -92,6 +94,7 @@ export function TerminalHeader({
     decision: '从实时行情，到每一个决策细节',
     quant: '追踪策略运行、信号与持仓表现',
     sentiment: '看清市场情绪，追踪题材与梯队',
+    xauusd: 'XAUUSD 多周期实时信号与模拟盘风控执行',
     market: '梳理市场主线，发现板块变化',
     news: '聚焦市场资讯与事件影响',
     creators: '读懂关键判断，追踪验证结果',
@@ -139,10 +142,10 @@ export function TerminalHeader({
           }} aria-label={appearance === 'light' ? '切换深色模式' : '切换浅色模式'} title={appearance === 'light' ? '切换深色模式' : '切换浅色模式'}>
             {appearance === 'light' ? <Moon size={17} /> : <Sun size={17} />}
           </button>
-          <div className={`api-state ${activeView !== 'sentiment' && (dataDelayed || indicesError) ? 'is-error' : ''}`}>
+          <div className={`api-state ${activeView !== 'sentiment' && activeView !== 'xauusd' && (dataDelayed || indicesError) ? 'is-error' : ''}`}>
             <Radio size={13} />
             <span>
-              {activeView === 'sentiment' ? '快照观察' : indicesLoading && !hasRealtimeData
+              {activeView === 'sentiment' ? '快照观察' : activeView === 'xauusd' ? '黄金实时' : indicesLoading && !hasRealtimeData
                 ? '连接中'
                 : dataDelayed || indicesError
                   ? '数据延迟'

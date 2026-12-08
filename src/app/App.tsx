@@ -17,6 +17,7 @@ import MarketPanorama from './features/panorama/MarketPanorama';
 const MarketInsightsView = lazy(() => import('./features/market/MarketInsightsView').then(module => ({ default: module.MarketInsightsView })));
 const QuantWorkspace = lazy(() => import('./features/quant/QuantWorkspace').then(module => ({ default: module.QuantWorkspace })));
 const SentimentWorkspace = lazy(() => import('./features/sentiment/SentimentWorkspace').then(module => ({ default: module.SentimentWorkspace })));
+const XauusdWorkspace = lazy(() => import('./features/xauusd/XauusdWorkspace').then(module => ({ default: module.XauusdWorkspace })));
 
 const LATEST_DATES_REFRESH_MS = 60_000;
 
@@ -59,6 +60,7 @@ function AppContent() {
   const activeView: WorkspaceView = /^\/quant(?:\/|$)/.test(location.pathname)
     ? 'quant'
     : /^\/sentiment(?:\/|$)/.test(location.pathname) ? 'sentiment'
+    : /^\/xauusd(?:\/|$)/.test(location.pathname) ? 'xauusd'
     : ['market', 'news', 'creators'].includes(storedView) ? storedView : 'decision';
   const [marketTradeDate, setMarketTradeDate] = useState<string>();
   const [analysisDate, setAnalysisDate] = useState<string | null>(null);
@@ -109,14 +111,14 @@ function AppContent() {
 
   const handleViewChange = (view: WorkspaceView) => {
     if (view === activeView) return;
-    navigate(view === 'quant' ? '/quant' : view === 'sentiment' ? '/sentiment' : '/', { state: { workspaceView: view } });
+    navigate(view === 'quant' ? '/quant' : view === 'sentiment' ? '/sentiment' : view === 'xauusd' ? '/xauusd' : '/', { state: { workspaceView: view } });
   };
   const openStock = (code: string) => {
     closeUtility();
     navigate('/', { state: { workspaceView: 'decision', stockCode: code } });
   };
 
-  const requiresMarketDate = activeView !== 'creators' && activeView !== 'quant' && activeView !== 'sentiment';
+  const requiresMarketDate = activeView !== 'creators' && activeView !== 'quant' && activeView !== 'sentiment' && activeView !== 'xauusd';
 
   return (
     <div className="stock-terminal studio-shell" data-workspace={activeView}>
@@ -133,6 +135,7 @@ function AppContent() {
         {activeView === 'creators' && <CreatorInsightsView />}
         {activeView === 'quant' && <QuantWorkspace />}
         {activeView === 'sentiment' && <SentimentWorkspace />}
+        {activeView === 'xauusd' && <XauusdWorkspace />}
         {requiresMarketDate && tradeDateLoading && (
           <main className="workspace-date-gate terminal-panel">
             <div className="terminal-empty"><span className="loading-pulse" />正在解析 Stock_Project 最新交易日...</div>

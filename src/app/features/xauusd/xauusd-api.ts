@@ -1,0 +1,253 @@
+import { requestResponse } from '../../lib/api';
+
+export type XauusdSizing = 'eq25' | 'fixed05';
+export type XauusdTimeframe = '1m' | '5m' | '15m' | '30m' | '1h' | '4h';
+
+export interface XauusdMeta {
+  symbol: string;
+  updated_at_epoch: number;
+  updated_at_utc2: string;
+  updated_at_bj: string;
+  latest_bar_age_seconds: number;
+  is_live_fresh: boolean;
+  data_source: string;
+  spread_usd: number;
+  window_days: number;
+  window_start_utc2: string;
+  window_start_bj: string;
+  compute_ms: number;
+  execution_mode: string;
+}
+
+export interface XauusdQuote {
+  mid: number;
+  bid: number;
+  ask: number;
+  spread: number;
+  open_24h: number;
+  high_24h: number;
+  low_24h: number;
+  change_24h_usd: number;
+  change_24h_pct: number;
+  m5_atr: number;
+  m15_atr: number;
+  m5_adx: number;
+  m15_adx: number;
+  m15_er: number;
+}
+
+export interface XauusdBenchmark18m {
+  net_pnl: number;
+  max_dd_pct: number;
+  sharpe: number;
+  sortino: number;
+  win_rate: number;
+  avg_hold_min: number;
+  win_months: string;
+}
+
+export interface XauusdStrategyInfo {
+  id: string;
+  name: string;
+  short_name: string;
+  badge: string;
+  mode: string;
+  mode_label: string;
+  sizing: XauusdSizing;
+  sizing_label: string;
+  summary: string;
+  rules: string[];
+  benchmark_18m: XauusdBenchmark18m;
+}
+
+export interface XauusdStrategyCard {
+  id: string;
+  name: string;
+  short_name: string;
+  badge: string;
+  mode: string;
+  mode_label: string;
+  current_side: 'LONG' | 'SHORT' | 'PORTFOLIO' | 'FLAT';
+  window_pnl: number;
+  window_dd: number;
+  window_trades: number;
+  sharpe_18m: number;
+}
+
+export interface XauusdSignalRow {
+  tf: string;
+  seconds: number;
+  q_state: 'BUY' | 'SELL' | 'NONE';
+  macd_dif: number;
+  close: number;
+  bar_end_bj: string;
+  last_signal: string;
+  last_signal_bj: string;
+}
+
+export interface XauusdRegimeState {
+  name: string;
+  state: 'BULL' | 'BEAR' | 'NEUTRAL';
+}
+
+export interface XauusdConditionCheck {
+  name: string;
+  category: string;
+  passed: boolean;
+  bias: 'LONG' | 'SHORT' | 'NEUTRAL';
+  detail: string;
+}
+
+export interface XauusdPosition {
+  side: 'LONG' | 'SHORT';
+  lots: number;
+  qty_oz: number;
+  entry_price: number;
+  current_exit_quote: number;
+  initial_stop_price: number;
+  current_stop_price: number;
+  target_price: number | null;
+  mfe_usd: number;
+  floating_pnl_usd: number;
+  entry_ts: number;
+  entry_time_utc2: string;
+  entry_time_bj: string;
+  holding_minutes: number;
+  trail_active: boolean;
+  locked_profit_usd: number;
+}
+
+export interface XauusdRiskState {
+  day_consec_losses: number;
+  breaker_limit: number | null;
+  daily_breaker_active: boolean;
+  cooldown_remaining_min: number;
+  planned_next_sl_usd: number;
+  planned_next_lots: number;
+}
+
+export interface XauusdSubPosition {
+  id: string;
+  name: string;
+  weight_pct: number;
+  position: XauusdPosition | null;
+  risk_state: XauusdRiskState;
+  window_pnl_usd: number;
+  window_trades: number;
+  window_win_rate: number;
+}
+
+export interface XauusdMetrics {
+  initial_capital: number;
+  balance: number;
+  equity: number;
+  net_pnl: number;
+  ret_pct: number;
+  max_dd_pct: number;
+  sharpe: number;
+  sortino: number;
+  calmar: number;
+  trades: number;
+  win_rate_pct: number;
+  profit_factor: number;
+  expectancy_usd: number;
+  avg_hold_min: number;
+  med_hold_min: number;
+  max_consec_losses: number;
+  trading_days: number;
+}
+
+export interface XauusdCandle {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  q_state: 'BUY' | 'SELL' | 'NONE';
+}
+
+export interface XauusdMarker {
+  time: number;
+  side: 'LONG' | 'SHORT';
+  kind: 'ENTRY' | 'EXIT';
+  price: number;
+  label: string;
+  pnl_usd: number | null;
+  reason: string;
+  sub_strategy: string;
+}
+
+export interface XauusdEquityPoint {
+  time: number;
+  equity: number;
+  balance: number;
+}
+
+export interface XauusdTrade {
+  id: number;
+  sub_strategy: string;
+  side: 'LONG' | 'SHORT';
+  lots: number;
+  entry_ts: number;
+  exit_ts: number;
+  entry_time_utc2: string;
+  entry_time_bj: string;
+  exit_time_utc2: string;
+  exit_time_bj: string;
+  entry_price: number;
+  exit_price: number;
+  pnl_usd: number;
+  holding_min: number;
+  reason: string;
+  initial_stop_usd: number;
+  mfe_usd: number;
+  weight_pct?: number;
+}
+
+export interface XauusdSnapshot {
+  meta: XauusdMeta;
+  quote: XauusdQuote;
+  strategy: XauusdStrategyInfo;
+  strategy_cards: XauusdStrategyCard[];
+  signal_matrix: XauusdSignalRow[];
+  regime_states: XauusdRegimeState[];
+  condition_checks: XauusdConditionCheck[];
+  live_execution: {
+    status: string;
+    status_label: string;
+    position: XauusdPosition | null;
+    sub_positions: XauusdSubPosition[];
+    risk_state: XauusdRiskState;
+  };
+  metrics: XauusdMetrics;
+  timeframe: XauusdTimeframe;
+  candles: XauusdCandle[];
+  markers: XauusdMarker[];
+  equity_curve: XauusdEquityPoint[];
+  trades: XauusdTrade[];
+}
+
+export async function fetchXauusdSnapshot(
+  params: {
+    strategy: string;
+    sizing: XauusdSizing;
+    timeframe: XauusdTimeframe;
+    bars?: number;
+    window_days: number;
+  },
+  signal?: AbortSignal,
+): Promise<XauusdSnapshot> {
+  const response = await requestResponse(
+    '/api/v1/xauusd/snapshot',
+    {
+      strategy: params.strategy,
+      sizing: params.sizing,
+      timeframe: params.timeframe,
+      bars: params.bars ?? 260,
+      window_days: params.window_days,
+    },
+    { signal, cache: 'no-store' },
+  );
+  const payload = (await response.json()) as { data: XauusdSnapshot };
+  return payload.data;
+}
