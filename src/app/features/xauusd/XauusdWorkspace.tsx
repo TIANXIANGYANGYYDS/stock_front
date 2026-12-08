@@ -54,6 +54,7 @@ export function XauusdWorkspace() {
   const [timeframe, setTimeframe] = useState<XauusdTimeframe>('15m');
   const [windowDays, setWindowDays] = useState<number>(14);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
+  const [showMarkers, setShowMarkers] = useState<boolean>(true);
   const [ledgerTab, setLedgerTab] = useState<'trades' | 'rules'>('trades');
   const [sideFilter, setSideFilter] = useState<'ALL' | 'LONG' | 'SHORT'>('ALL');
   const [pnlFilter, setPnlFilter] = useState<'ALL' | 'WIN' | 'LOSS'>('ALL');
@@ -327,17 +328,26 @@ export function XauusdWorkspace() {
                 </h2>
                 <p className="xau-panel-desc">{strategy.summary}</p>
               </div>
-              <div className="xau-segmented" role="group" aria-label="K线周期">
-                {TIMEFRAMES.map((tf) => (
-                  <button
-                    type="button"
-                    key={tf}
-                    className={timeframe === tf ? 'is-active' : ''}
-                    onClick={() => setTimeframe(tf)}
-                  >
-                    {tf}
-                  </button>
-                ))}
+              <div className="xau-control-actions">
+                <button
+                  type="button"
+                  className={`xau-icon-btn ${showMarkers ? 'is-on' : ''}`}
+                  onClick={() => setShowMarkers((v) => !v)}
+                >
+                  <span>{showMarkers ? '标记: 开' : '标记: 关'}</span>
+                </button>
+                <div className="xau-segmented" role="group" aria-label="K线周期">
+                  {TIMEFRAMES.map((tf) => (
+                    <button
+                      type="button"
+                      key={tf}
+                      className={timeframe === tf ? 'is-active' : ''}
+                      onClick={() => setTimeframe(tf)}
+                    >
+                      {tf}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -346,6 +356,7 @@ export function XauusdWorkspace() {
               markers={data.markers}
               position={pos}
               datasetKey={datasetKey}
+              showMarkers={showMarkers}
             />
 
             <div className="xau-chart-legend">

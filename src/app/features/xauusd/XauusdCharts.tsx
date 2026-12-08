@@ -68,11 +68,13 @@ export function XauusdKlineChart({
   markers,
   position,
   datasetKey,
+  showMarkers = true,
 }: {
   candles: XauusdCandle[];
   markers: XauusdMarker[];
   position: XauusdPosition | null;
   datasetKey: string;
+  showMarkers?: boolean;
 }) {
   const { appearance } = useAppearance();
   const dark = appearance === 'dark';
@@ -182,16 +184,21 @@ export function XauusdKlineChart({
     );
 
     if (markersPluginRef.current) {
-      const mList: SeriesMarker<Time>[] = markers.map((m) => {
+      const visibleMarkers = showMarkers ? markers.slice(-36) : [];
+      const compact = visibleMarkers.length > 18;
+      const mList: SeriesMarker<Time>[] = visibleMarkers.map((m) => {
         const isEntry = m.kind === 'ENTRY';
         const isLong = m.side === 'LONG';
         const isWin = (m.pnl_usd ?? 0) >= 0;
+        const shortText = compact
+          ? (isEntry ? (isLong ? 'B' : 'S') : '')
+          : (isEntry ? (isLong ? '开多' : '开空') : `${(m.pnl_usd ?? 0) >= 0 ? '+' : ''}${(m.pnl_usd ?? 0).toFixed(0)}$`);
         return {
           time: m.time as UTCTimestamp,
           position: isEntry ? (isLong ? 'belowBar' : 'aboveBar') : isLong ? 'aboveBar' : 'belowBar',
           shape: isEntry ? (isLong ? 'arrowUp' : 'arrowDown') : 'circle',
           color: isEntry ? (isLong ? '#16a34a' : '#dc2626') : isWin ? '#059669' : '#d97706',
-          text: m.label,
+          text: shortText,
         };
       });
       markersPluginRef.current.setMarkers(mList);
@@ -249,7 +256,7 @@ export function XauusdKlineChart({
       chart.timeScale().fitContent();
       lastDatasetKeyRef.current = datasetKey;
     }
-  }, [candles, markers, position, datasetKey, dark]);
+  }, [candles, markers, position, datasetKey, dark, showMarkers]);
 
   const activeBar = hoverBar ?? (candles.length ? candles[candles.length - 1] : null);
 
