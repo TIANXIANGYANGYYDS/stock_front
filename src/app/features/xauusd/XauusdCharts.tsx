@@ -51,9 +51,9 @@ function getPalette(dark: boolean) {
         text: '#929baa',
         grid: '#292d36',
         border: '#323742',
-        rise: '#f07b87',      // Alpha Desk dark --terminal-rise
-        fall: '#57bc9f',      // Alpha Desk dark --terminal-fall
-        accent: '#8daaff',    // Alpha Desk dark --terminal-accent
+        rise: '#f07b87',
+        fall: '#57bc9f',
+        accent: '#8daaff',
         longEntry: '#f07b87',
         shortEntry: '#60a5fa',
         stop: '#dab36b',
@@ -67,9 +67,9 @@ function getPalette(dark: boolean) {
         text: '#606d80',
         grid: '#edf0f5',
         border: '#e1e5ee',
-        rise: '#cb3e51',      // Alpha Desk light --terminal-rise
-        fall: '#15816a',      // Alpha Desk light --terminal-fall
-        accent: '#315ed5',    // Alpha Desk light --terminal-accent
+        rise: '#cb3e51',
+        fall: '#15816a',
+        accent: '#315ed5',
         longEntry: '#cb3e51',
         shortEntry: '#2563eb',
         stop: '#b4690e',
@@ -217,7 +217,6 @@ export function XauusdKlineChart({
     };
   }, [dark]);
 
-  // Update candles, markers & price lines without flickering
   useEffect(() => {
     const series = seriesRef.current;
     const chart = chartRef.current;
@@ -243,7 +242,6 @@ export function XauusdKlineChart({
         if (markerMode === 'exit') return m.kind === 'EXIT';
         return true;
       });
-      // Keep chart readable while ALWAYS keeping focused trade markers
       if (filtered.length > 48) {
         const focusOnes = focusUid ? filtered.filter((m) => m.trade_uid === focusUid) : [];
         const tailOnes = filtered.slice(-44).filter((m) => m.trade_uid !== focusUid);
@@ -255,10 +253,11 @@ export function XauusdKlineChart({
         const isFocused = focusUid !== null && m.trade_uid === focusUid;
         const isEntry = m.kind === 'ENTRY';
         const isLong = m.side === 'LONG';
+        const pts = m.points ?? 0;
         const pnl = m.pnl_usd ?? 0;
-        const isProfit = pnl >= 0;
+        const isProfit = pts >= 0;
 
-        let color = isEntry
+        const color = isEntry
           ? (isLong ? pal.longEntry : pal.shortEntry)
           : (isProfit ? pal.rise : pal.fall);
 
@@ -266,13 +265,13 @@ export function XauusdKlineChart({
         if (isFocused) {
           text = isEntry
             ? `★ #${m.trade_id} ${isLong ? '开多' : '开空'} @${m.price.toFixed(2)}`
-            : `★ #${m.trade_id} 平${isLong ? '多' : '空'} ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}$`;
+            : `★ #${m.trade_id} 平${isLong ? '多' : '空'} ${pts >= 0 ? '+' : ''}${pts.toFixed(2)}点 (${pnl >= 0 ? '+$' : '-$'}${Math.abs(pnl).toFixed(1)})`;
         } else if (!dense) {
           text = isEntry
             ? `${isLong ? '开多' : '开空'} ${m.price.toFixed(1)}`
-            : `平 ${pnl >= 0 ? '+' : ''}${pnl.toFixed(0)}$`;
+            : `平 ${pts >= 0 ? '+' : ''}${pts.toFixed(1)}点`;
         } else {
-          text = isEntry ? (isLong ? '多' : '空') : `${pnl >= 0 ? '+' : ''}${pnl.toFixed(0)}$`;
+          text = isEntry ? (isLong ? '多' : '空') : `${pts >= 0 ? '+' : ''}${pts.toFixed(1)}点`;
         }
 
         return {
@@ -287,7 +286,6 @@ export function XauusdKlineChart({
       markersPluginRef.current.setMarkers(mList);
     }
 
-    // Clear old price lines
     for (const pl of priceLinesRef.current) {
       try {
         series.removePriceLine(pl);
@@ -298,7 +296,6 @@ export function XauusdKlineChart({
     priceLinesRef.current = [];
     const nextLines: IPriceLine[] = [];
 
-    // 1. Live open position price lines
     if (position) {
       nextLines.push(
         series.createPriceLine({
@@ -317,24 +314,11 @@ export function XauusdKlineChart({
           lineWidth: 2,
           lineStyle: LineStyle.Solid,
           axisLabelVisible: true,
-          title: `${position.trail_active ? '动态锁盈' : 'ATR止损'} ${position.current_stop_price.toFixed(2)}`,
+          title: `${position.trail_active ? 'ATR锁盈' : '3×ATR止损'} ${position.current_stop_price.toFixed(2)}`,
         }),
       );
-      if (position.target_price !== null) {
-        nextLines.push(
-          series.createPriceLine({
-            price: position.target_price,
-            color: pal.rise,
-            lineWidth: 1,
-            lineStyle: LineStyle.Dotted,
-            axisLabelVisible: true,
-            title: `目标止盈 ${position.target_price.toFixed(2)}`,
-          }),
-        );
-      }
     }
 
-    // 2. Focused historical trade spotlight lines (Entry, Exit, Initial SL)
     if (focusedTrade) {
       nextLines.push(
         series.createPriceLine({
@@ -349,11 +333,11 @@ export function XauusdKlineChart({
       nextLines.push(
         series.createPriceLine({
           price: focusedTrade.exit_price,
-          color: focusedTrade.pnl_usd >= 0 ? pal.rise : pal.fall,
+          color: focusedTrade.points >= 0 ? pal.rise : pal.fall,
           lineWidth: 2,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
-          title: `#${focusedTrade.id} 平仓 ${focusedTrade.exit_price.toFixed(2)} (${focusedTrade.pnl_usd >= 0 ? '+' : ''}${focusedTrade.pnl_usd.toFixed(1)}$)`,
+          title: `#${focusedTrade.id} 平仓 ${focusedTrade.exit_price.toFixed(2)} (${focusedTrade.points >= 0 ? '+' : ''}${focusedTrade.points.toFixed(2)}点)`,
         }),
       );
       if (typeof focusedTrade.initial_stop_price === 'number') {
@@ -364,14 +348,13 @@ export function XauusdKlineChart({
             lineWidth: 1,
             lineStyle: LineStyle.Dotted,
             axisLabelVisible: true,
-            title: `#${focusedTrade.id} 初始止损 ${focusedTrade.initial_stop_price.toFixed(2)}`,
+            title: `#${focusedTrade.id} 初始止损 ${focusedTrade.initial_stop_price.toFixed(2)} (-${focusedTrade.initial_stop_points.toFixed(1)}点)`,
           }),
         );
       }
     }
     priceLinesRef.current = nextLines;
 
-    // Initial viewport fit (last ~110 candles so candlesticks are big & clear, not squished!)
     if (lastDatasetKeyRef.current !== datasetKey && !focusedTrade) {
       if (candles.length > 110) {
         const fromTs = candles[candles.length - 110].time;
@@ -384,7 +367,6 @@ export function XauusdKlineChart({
     }
   }, [candles, markers, position, focusedTrade, markerMode, datasetKey, timeframe, dark]);
 
-  // Smooth zoom-to-trade whenever focusedTrade or focusSeq changes!
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !focusedTrade || candles.length === 0) return;
@@ -476,7 +458,6 @@ export function XauusdEquityChart({ points, datasetKey }: { points: XauusdEquity
       },
       rightPriceScale: {
         borderColor: pal.border,
-        scaleMargins: { top: 0.14, bottom: 0.14 },
       },
       timeScale: {
         borderColor: pal.border,

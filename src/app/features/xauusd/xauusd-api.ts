@@ -1,6 +1,6 @@
 import { requestResponse } from '../../lib/api';
 
-export type XauusdSizing = 'eq25' | 'fixed05';
+export type XauusdSizing = 'lot001' | 'lot005' | 'lot010';
 export type XauusdTimeframe = '1m' | '5m' | '15m' | '30m' | '1h' | '4h';
 export type XauusdPeriod = 'dec_live' | 'nov_valid' | 'oct_oos' | 'h2_2026';
 
@@ -12,6 +12,7 @@ export interface XauusdMeta {
   latest_bar_age_seconds: number;
   is_live_fresh: boolean;
   data_source: string;
+  spread_points: number;
   spread_usd: number;
   period: string;
   period_label: string;
@@ -31,6 +32,7 @@ export interface XauusdQuote {
   high_24h: number;
   low_24h: number;
   change_24h_usd: number;
+  change_24h_points: number;
   change_24h_pct: number;
   m5_atr: number;
   m15_atr: number;
@@ -40,6 +42,7 @@ export interface XauusdQuote {
 }
 
 export interface XauusdBenchmark18m {
+  net_points: number;
   net_pnl: number;
   max_dd_pct: number;
   sharpe: number;
@@ -58,6 +61,7 @@ export interface XauusdStrategyInfo {
   mode_label: string;
   sizing: XauusdSizing;
   sizing_label: string;
+  usd_per_point: number;
   summary: string;
   rules: string[];
   benchmark_18m: XauusdBenchmark18m;
@@ -71,10 +75,12 @@ export interface XauusdStrategyCard {
   mode: string;
   mode_label: string;
   current_side: 'LONG' | 'SHORT' | 'PORTFOLIO' | 'FLAT';
+  window_points: number;
   window_pnl: number;
   window_dd: number;
   window_trades: number;
   sharpe_18m: number;
+  points_18m: number;
 }
 
 export interface XauusdSignalRow {
@@ -110,23 +116,24 @@ export interface XauusdPosition {
   initial_stop_price: number;
   current_stop_price: number;
   target_price: number | null;
-  mfe_usd: number;
+  mfe_points: number;
+  floating_points: number;
   floating_pnl_usd: number;
   entry_ts: number;
   entry_time_utc2: string;
   entry_time_bj: string;
   holding_minutes: number;
   trail_active: boolean;
-  locked_profit_usd: number;
+  locked_points: number;
+  act_points: number;
 }
 
 export interface XauusdRiskState {
-  day_consec_losses: number;
-  breaker_limit: number | null;
-  daily_breaker_active: boolean;
-  cooldown_remaining_min: number;
-  planned_next_sl_usd: number;
+  planned_next_sl_points: number;
   planned_next_lots: number;
+  trail_activation_points: number;
+  current_trail_pullback_points: number;
+  trail_rule_short: string;
 }
 
 export interface XauusdSubPosition {
@@ -135,6 +142,7 @@ export interface XauusdSubPosition {
   weight_pct: number;
   position: XauusdPosition | null;
   risk_state: XauusdRiskState;
+  window_points: number;
   window_pnl_usd: number;
   window_trades: number;
   window_win_rate: number;
@@ -145,6 +153,8 @@ export interface XauusdMetrics {
   balance: number;
   equity: number;
   net_pnl: number;
+  net_points: number;
+  max_dd_points: number;
   ret_pct: number;
   max_dd_pct: number;
   sharpe: number;
@@ -155,6 +165,7 @@ export interface XauusdMetrics {
   win_rate_pct: number;
   profit_factor: number;
   expectancy_usd: number;
+  expectancy_points: number;
   avg_hold_min: number;
   med_hold_min: number;
   max_consec_losses: number;
@@ -180,6 +191,7 @@ export interface XauusdMarker {
   kind: 'ENTRY' | 'EXIT';
   price: number;
   label: string;
+  points: number | null;
   pnl_usd: number | null;
   reason: string;
   sub_strategy: string;
@@ -189,6 +201,7 @@ export interface XauusdEquityPoint {
   time: number;
   equity: number;
   balance: number;
+  points?: number;
 }
 
 export interface XauusdTrade {
@@ -206,11 +219,12 @@ export interface XauusdTrade {
   entry_price: number;
   exit_price: number;
   initial_stop_price?: number;
+  points: number;
   pnl_usd: number;
   holding_min: number;
   reason: string;
-  initial_stop_usd: number;
-  mfe_usd: number;
+  initial_stop_points: number;
+  mfe_points: number;
   weight_pct?: number;
 }
 
