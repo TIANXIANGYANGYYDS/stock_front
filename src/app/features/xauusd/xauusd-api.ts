@@ -2,6 +2,7 @@ import { requestResponse } from '../../lib/api';
 
 export type XauusdSizing = 'eq25' | 'fixed05';
 export type XauusdTimeframe = '1m' | '5m' | '15m' | '30m' | '1h' | '4h';
+export type XauusdPeriod = 'dec_live' | 'nov_valid' | 'oct_oos' | 'h2_2026';
 
 export interface XauusdMeta {
   symbol: string;
@@ -12,6 +13,8 @@ export interface XauusdMeta {
   is_live_fresh: boolean;
   data_source: string;
   spread_usd: number;
+  period: string;
+  period_label: string;
   window_days: number;
   window_start_utc2: string;
   window_start_bj: string;
@@ -145,6 +148,7 @@ export interface XauusdMetrics {
   ret_pct: number;
   max_dd_pct: number;
   sharpe: number;
+  sharpe_reliable?: boolean;
   sortino: number;
   calmar: number;
   trades: number;
@@ -164,10 +168,14 @@ export interface XauusdCandle {
   low: number;
   close: number;
   q_state: 'BUY' | 'SELL' | 'NONE';
+  is_forming?: boolean;
+  minute_count?: number;
 }
 
 export interface XauusdMarker {
   time: number;
+  trade_uid: string;
+  trade_id: number;
   side: 'LONG' | 'SHORT';
   kind: 'ENTRY' | 'EXIT';
   price: number;
@@ -185,6 +193,7 @@ export interface XauusdEquityPoint {
 
 export interface XauusdTrade {
   id: number;
+  trade_uid: string;
   sub_strategy: string;
   side: 'LONG' | 'SHORT';
   lots: number;
@@ -196,6 +205,7 @@ export interface XauusdTrade {
   exit_time_bj: string;
   entry_price: number;
   exit_price: number;
+  initial_stop_price?: number;
   pnl_usd: number;
   holding_min: number;
   reason: string;
@@ -233,7 +243,8 @@ export async function fetchXauusdSnapshot(
     sizing: XauusdSizing;
     timeframe: XauusdTimeframe;
     bars?: number;
-    window_days: number;
+    period: XauusdPeriod;
+    focus_ts?: number | null;
   },
   signal?: AbortSignal,
 ): Promise<XauusdSnapshot> {
@@ -243,8 +254,9 @@ export async function fetchXauusdSnapshot(
       strategy: params.strategy,
       sizing: params.sizing,
       timeframe: params.timeframe,
-      bars: params.bars ?? 260,
-      window_days: params.window_days,
+      bars: params.bars ?? 1500,
+      period: params.period,
+      focus_ts: params.focus_ts ?? undefined,
     },
     { signal, cache: 'no-store' },
   );
