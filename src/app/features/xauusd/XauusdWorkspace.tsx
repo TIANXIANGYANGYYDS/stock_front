@@ -71,6 +71,9 @@ export function XauusdWorkspace() {
   const [timeframe, setTimeframe] = useState<XauusdTimeframe>('15m');
   const [period, setPeriod] = useState<XauusdPeriod>('dec_live');
   const [markerMode, setMarkerMode] = useState<MarkerFilterMode>('all');
+  const [showQTrend, setShowQTrend] = useState<boolean>(true);
+  const [showMacd, setShowMacd] = useState<boolean>(true);
+  const [showAtr, setShowAtr] = useState<boolean>(true);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [rightTab, setRightTab] = useState<'checks' | 'matrix'>('checks');
   const [bottomTab, setBottomTab] = useState<'trades' | 'equity' | 'rules'>('trades');
@@ -181,6 +184,7 @@ export function XauusdWorkspace() {
               equity: tick.metrics.equity,
               ret_pct: tick.metrics.ret_pct,
             },
+            signal_proximity: tick.signal_proximity ?? prev.signal_proximity,
           };
         });
       } catch {
@@ -441,6 +445,33 @@ export function XauusdWorkspace() {
                 </button>
               </div>
 
+              <div className="xau-seg" role="group" aria-label="图表指标叠加">
+                <button
+                  type="button"
+                  className={showQTrend ? 'is-active' : ''}
+                  onClick={() => setShowQTrend((v) => !v)}
+                  title="在主图叠加 Q-Trend 趋势中轴与 ±0.8×ATR14 突破通道"
+                >
+                  Q-Trend通道
+                </button>
+                <button
+                  type="button"
+                  className={showMacd ? 'is-active' : ''}
+                  onClick={() => setShowMacd((v) => !v)}
+                  title="显示下方联动 MACD(8,21,5) 动能副图"
+                >
+                  MACD
+                </button>
+                <button
+                  type="button"
+                  className={showAtr ? 'is-active' : ''}
+                  onClick={() => setShowAtr((v) => !v)}
+                  title="显示下方联动 Wilder ATR14（纯黄金点数）副图"
+                >
+                  ATR14
+                </button>
+              </div>
+
               {filteredTrades.length > 0 && (
                 <div className="xau-trade-stepper">
                   <button
@@ -495,6 +526,31 @@ export function XauusdWorkspace() {
             </div>
           )}
 
+          {data.signal_proximity && (
+            <div className={`xau-prox-strip is-${data.signal_proximity.stage.toLowerCase()}`} data-testid="xau-prox-strip">
+              <div className="xau-prox-head">
+                <span className="xau-prox-badge">
+                  {pos ? '持仓保护进度' : `开仓临近度 ${data.signal_proximity.matched}/${data.signal_proximity.total}`}
+                </span>
+                <strong className="xau-prox-headline">{data.signal_proximity.headline}</strong>
+              </div>
+              <div className="xau-prox-pills">
+                {data.signal_proximity.items.map((item) => (
+                  <div key={item.key} className={`xau-prox-pill ${item.passed ? 'is-pass' : 'is-wait'}`}>
+                    <span className="xau-prox-pill-top">
+                      <i>{item.passed ? '✓' : '○'}</i>
+                      <b>{item.label}</b>
+                      <em className={item.bias === 'LONG' ? 'is-rise' : item.bias === 'SHORT' ? 'is-fall' : ''}>
+                        {item.value}
+                      </em>
+                    </span>
+                    <small>{item.hint}</small>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <XauusdKlineChart
             candles={data.candles}
             markers={data.markers}
@@ -505,6 +561,11 @@ export function XauusdWorkspace() {
             markerMode={markerMode}
             datasetKey={datasetKey}
             liveCandle={focusTs === null ? liveCandle : null}
+            showQTrend={showQTrend}
+            showMacd={showMacd}
+            showAtr={showAtr}
+            m5Atr={quote.m5_atr}
+            m15Atr={quote.m15_atr}
             onSelectTradeUid={(uid) => {
               const found = data.trades.find((t) => t.trade_uid === uid);
               if (found) locateTrade(found, false);

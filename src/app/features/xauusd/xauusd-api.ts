@@ -185,6 +185,14 @@ export interface XauusdCandle {
   q_state: 'BUY' | 'SELL' | 'NONE';
   is_forming?: boolean;
   minute_count?: number;
+  tick_count?: number;
+  qt_mid?: number | null;
+  qt_upper?: number | null;
+  qt_lower?: number | null;
+  macd_dif?: number | null;
+  macd_dea?: number | null;
+  macd_hist?: number | null;
+  atr?: number | null;
 }
 
 export interface XauusdMarker {
@@ -232,6 +240,24 @@ export interface XauusdTrade {
   weight_pct?: number;
 }
 
+export interface XauusdProximityItem {
+  key: string;
+  label: string;
+  passed: boolean;
+  bias: 'LONG' | 'SHORT' | 'NEUTRAL';
+  value: string;
+  hint: string;
+}
+
+export interface XauusdSignalProximity {
+  stage: string;
+  target_side: 'LONG' | 'SHORT';
+  matched: number;
+  total: number;
+  headline: string;
+  items: XauusdProximityItem[];
+}
+
 export interface XauusdSnapshot {
   meta: XauusdMeta;
   quote: XauusdQuote;
@@ -240,6 +266,7 @@ export interface XauusdSnapshot {
   signal_matrix: XauusdSignalRow[];
   regime_states: XauusdRegimeState[];
   condition_checks: XauusdConditionCheck[];
+  signal_proximity?: XauusdSignalProximity;
   live_execution: {
     status: string;
     status_label: string;
@@ -303,6 +330,7 @@ export interface XauusdLiveTickPayload {
     ret_pct: number;
   };
   forming_candle: XauusdCandle | null;
+  signal_proximity?: XauusdSignalProximity;
 }
 
 export async function fetchXauusdLiveTick(

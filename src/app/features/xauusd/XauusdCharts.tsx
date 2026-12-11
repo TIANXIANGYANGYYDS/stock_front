@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AreaSeries,
   CandlestickSeries,
+  HistogramSeries,
+  LineSeries,
   ColorType,
   CrosshairMode,
   LineStyle,
@@ -92,6 +94,11 @@ export function XauusdKlineChart({
   markerMode,
   datasetKey,
   liveCandle,
+  showQTrend = true,
+  showMacd = true,
+  showAtr = true,
+  m5Atr,
+  m15Atr,
   onSelectTradeUid,
 }: {
   candles: XauusdCandle[];
@@ -103,6 +110,11 @@ export function XauusdKlineChart({
   markerMode: MarkerFilterMode;
   datasetKey: string;
   liveCandle?: XauusdCandle | null;
+  showQTrend?: boolean;
+  showMacd?: boolean;
+  showAtr?: boolean;
+  m5Atr?: number;
+  m15Atr?: number;
   onSelectTradeUid?: (uid: string) => void;
 }) {
   const { appearance } = useAppearance();
@@ -110,6 +122,13 @@ export function XauusdKlineChart({
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const qtMidRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const qtUpperRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const qtLowerRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const macdHistRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const macdDifRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const macdDeaRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const atrLineRef = useRef<ISeriesApi<'Line'> | null>(null);
   const markersPluginRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const priceLinesRef = useRef<IPriceLine[]>([]);
   const lastDatasetKeyRef = useRef<string>('');
@@ -221,6 +240,104 @@ export function XauusdKlineChart({
     chartRef.current = chart;
     seriesRef.current = series;
     markersPluginRef.current = markersPlugin;
+
+    // Main pane Q-Trend overlay (midline + ±0.8×ATR breakout bands)
+    if (showQTrend) {
+      qtUpperRef.current = chart.addSeries(LineSeries, {
+        color: dark ? 'rgba(240, 123, 135, 0.35)' : 'rgba(203, 62, 81, 0.30)',
+        lineWidth: 1,
+        lineStyle: LineStyle.Dashed,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      qtLowerRef.current = chart.addSeries(LineSeries, {
+        color: dark ? 'rgba(87, 188, 159, 0.35)' : 'rgba(21, 129, 106, 0.30)',
+        lineWidth: 1,
+        lineStyle: LineStyle.Dashed,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      qtMidRef.current = chart.addSeries(LineSeries, {
+        color: pal.accent,
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: true,
+        title: 'Q-Trend',
+      });
+    }
+
+    let nextPane = 1;
+    // Sub-pane 1: MACD(8, 21, 5)
+    if (showMacd) {
+      const macdPane = nextPane++;
+      macdHistRef.current = chart.addSeries(
+        HistogramSeries,
+        {
+          priceLineVisible: false,
+          lastValueVisible: false,
+          base: 0,
+        },
+        macdPane,
+      );
+      macdDifRef.current = chart.addSeries(
+        LineSeries,
+        {
+          color: pal.accent,
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: true,
+          title: 'DIF',
+        },
+        macdPane,
+      );
+      macdDeaRef.current = chart.addSeries(
+        LineSeries,
+        {
+          color: pal.stop,
+          lineWidth: 1,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          title: 'DEA',
+        },
+        macdPane,
+      );
+      macdDifRef.current.createPriceLine({
+        price: 0,
+        color: pal.baseline,
+        lineWidth: 1,
+        lineStyle: LineStyle.Dashed,
+        axisLabelVisible: false,
+        title: '',
+      });
+    }
+
+    // Sub-pane 2: Wilder ATR14 (pure gold points)
+    if (showAtr) {
+      const atrPane = nextPane++;
+      atrLineRef.current = chart.addSeries(
+        LineSeries,
+        {
+          color: dark ? '#c084fc' : '#7c3aed',
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: true,
+          title: 'ATR14',
+        },
+        atrPane,
+      );
+    }
+
+    // Balance pane heights nicely (main pane dominates)
+    const panes = chart.panes();
+    if (panes.length > 1) {
+      panes[0]?.setStretchFactor(3.4);
+      for (let pi = 1; pi < panes.length; pi++) {
+        panes[pi]?.setStretchFactor(1.0);
+      }
+    }
+
     lastDatasetKeyRef.current = '';
     lastFocusKeyRef.current = '';
 
@@ -235,10 +352,17 @@ export function XauusdKlineChart({
       markersPluginRef.current = null;
       priceLinesRef.current = [];
       seriesRef.current = null;
+      qtMidRef.current = null;
+      qtUpperRef.current = null;
+      qtLowerRef.current = null;
+      macdHistRef.current = null;
+      macdDifRef.current = null;
+      macdDeaRef.current = null;
+      atrLineRef.current = null;
       chart.remove();
       chartRef.current = null;
     };
-  }, [dark]);
+  }, [dark, showQTrend, showMacd, showAtr]);
 
   useEffect(() => {
     const series = seriesRef.current;
@@ -255,6 +379,60 @@ export function XauusdKlineChart({
         close: c.close,
       })),
     );
+
+    if (qtMidRef.current && qtUpperRef.current && qtLowerRef.current) {
+      const midPts = [];
+      const upPts = [];
+      const loPts = [];
+      for (const c of candles) {
+        const t = c.time as UTCTimestamp;
+        if (typeof c.qt_mid === 'number') {
+          midPts.push({
+            time: t,
+            value: c.qt_mid,
+            color: c.q_state === 'BUY' ? pal.rise : c.q_state === 'SELL' ? pal.fall : pal.accent,
+          });
+        }
+        if (typeof c.qt_upper === 'number') upPts.push({ time: t, value: c.qt_upper });
+        if (typeof c.qt_lower === 'number') loPts.push({ time: t, value: c.qt_lower });
+      }
+      qtMidRef.current.setData(midPts);
+      qtUpperRef.current.setData(upPts);
+      qtLowerRef.current.setData(loPts);
+    }
+
+    if (macdHistRef.current && macdDifRef.current && macdDeaRef.current) {
+      const histPts = [];
+      const difPts = [];
+      const deaPts = [];
+      for (const c of candles) {
+        const t = c.time as UTCTimestamp;
+        if (typeof c.macd_hist === 'number') {
+          histPts.push({
+            time: t,
+            value: c.macd_hist,
+            color: c.macd_hist >= 0
+              ? (dark ? 'rgba(240, 123, 135, 0.55)' : 'rgba(203, 62, 81, 0.45)')
+              : (dark ? 'rgba(87, 188, 159, 0.55)' : 'rgba(21, 129, 106, 0.45)'),
+          });
+        }
+        if (typeof c.macd_dif === 'number') difPts.push({ time: t, value: c.macd_dif });
+        if (typeof c.macd_dea === 'number') deaPts.push({ time: t, value: c.macd_dea });
+      }
+      macdHistRef.current.setData(histPts);
+      macdDifRef.current.setData(difPts);
+      macdDeaRef.current.setData(deaPts);
+    }
+
+    if (atrLineRef.current) {
+      const atrPts = [];
+      for (const c of candles) {
+        if (typeof c.atr === 'number') {
+          atrPts.push({ time: c.time as UTCTimestamp, value: c.atr });
+        }
+      }
+      atrLineRef.current.setData(atrPts);
+    }
 
     if (markersPluginRef.current) {
       const focusUid = focusedTrade?.trade_uid ?? null;
@@ -388,7 +566,7 @@ export function XauusdKlineChart({
       }
       lastDatasetKeyRef.current = datasetKey;
     }
-  }, [candles, markers, position, focusedTrade, markerMode, datasetKey, timeframe, dark]);
+  }, [candles, markers, position, focusedTrade, markerMode, datasetKey, timeframe, dark, showQTrend, showMacd, showAtr]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -421,7 +599,7 @@ export function XauusdKlineChart({
     }
   }, [focusedTrade, focusSeq, candles, timeframe]);
 
-  const lastBar = candles.length ? candles[candles.length - 1] : null;
+  const lastBar = liveCandle ?? (candles.length ? candles[candles.length - 1] : null);
   const activeBar = hoverBar ?? lastBar;
   const barTone = activeBar ? (activeBar.close >= activeBar.open ? 'is-rise' : 'is-fall') : '';
 
@@ -448,6 +626,35 @@ export function XauusdKlineChart({
           <span>暂无 K 线数据</span>
         )}
       </div>
+      {activeBar && (showQTrend || showMacd || showAtr) && (
+        <div className="xau-ind-legend" data-testid="xau-ind-legend">
+          {showQTrend && typeof activeBar.qt_mid === 'number' && (
+            <span className="xau-ind-chip">
+              <i className={`xau-dot ${activeBar.q_state === 'BUY' ? 'is-rise' : 'is-fall'}`} />
+              Q-Trend(0.8): <b>{activeBar.qt_mid.toFixed(2)}</b>
+              {typeof activeBar.qt_lower === 'number' && typeof activeBar.qt_upper === 'number' && (
+                <small> [{activeBar.qt_lower.toFixed(1)} ~ {activeBar.qt_upper.toFixed(1)}]</small>
+              )}
+            </span>
+          )}
+          {showMacd && typeof activeBar.macd_dif === 'number' && (
+            <span className="xau-ind-chip">
+              <i className="xau-dot is-accent" />
+              MACD(8,21,5): DIF <b className={activeBar.macd_dif >= 0 ? 'is-rise' : 'is-fall'}>{activeBar.macd_dif >= 0 ? '+' : ''}{activeBar.macd_dif.toFixed(2)}</b>
+              {typeof activeBar.macd_dea === 'number' && <small> / DEA {activeBar.macd_dea >= 0 ? '+' : ''}{activeBar.macd_dea.toFixed(2)}</small>}
+            </span>
+          )}
+          {showAtr && typeof activeBar.atr === 'number' && (
+            <span className="xau-ind-chip">
+              <i className="xau-dot is-purple" />
+              {timeframe} ATR14: <b>{activeBar.atr.toFixed(2)}点</b>
+              {typeof m5Atr === 'number' && typeof m15Atr === 'number' && (
+                <small> · 3×5m止损 {Math.min(22, Math.max(6, Math.ceil(3 * m5Atr * 100) / 100)).toFixed(1)}点 · 1.5×15m追踪 {(Math.ceil(1.5 * m15Atr * 100) / 100).toFixed(1)}点</small>
+              )}
+            </span>
+          )}
+        </div>
+      )}
       <div ref={hostRef} className="xau-chart-canvas" />
     </div>
   );

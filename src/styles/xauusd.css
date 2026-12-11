@@ -1071,3 +1071,161 @@
     max-width: 100%;
   }
 }
+
+/* SIGNAL PROXIMITY RADAR STRIP */
+.xau-prox-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--terminal-border);
+  background: var(--terminal-panel-soft);
+}
+.xau-prox-strip.is-near_entry {
+  border-color: color-mix(in srgb, #f59e0b 55%, var(--terminal-border));
+  background: color-mix(in srgb, #f59e0b 7%, var(--terminal-panel-soft));
+}
+.xau-prox-strip.is-aligned,
+.xau-prox-strip.is-holding_trail {
+  border-color: color-mix(in srgb, var(--terminal-rise) 45%, var(--terminal-border));
+  background: color-mix(in srgb, var(--terminal-rise) 6%, var(--terminal-panel-soft));
+}
+.xau-prox-strip.is-holding_init,
+.xau-prox-strip.is-holding_locked {
+  border-color: color-mix(in srgb, var(--terminal-accent) 45%, var(--terminal-border));
+  background: color-mix(in srgb, var(--terminal-accent) 6%, var(--terminal-panel-soft));
+}
+.xau-prox-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.xau-prox-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--terminal-accent-soft);
+  color: var(--terminal-accent);
+  white-space: nowrap;
+}
+.xau-prox-strip.is-near_entry .xau-prox-badge {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+.xau-prox-headline {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--terminal-text);
+}
+.xau-prox-pills {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 960px) {
+  .xau-prox-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.xau-prox-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--terminal-border);
+  background: var(--terminal-panel);
+  min-width: 0;
+}
+.xau-prox-pill.is-pass {
+  border-color: color-mix(in srgb, var(--terminal-accent) 32%, var(--terminal-border));
+}
+.xau-prox-pill.is-wait {
+  opacity: 0.88;
+}
+.xau-prox-pill-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.xau-prox-pill-top i {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--terminal-text-muted);
+}
+.xau-prox-pill.is-pass .xau-prox-pill-top i {
+  color: var(--terminal-accent);
+}
+.xau-prox-pill-top b {
+  font-weight: 600;
+  color: var(--terminal-text-soft);
+}
+.xau-prox-pill-top em {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-weight: 700;
+  font-size: 11px;
+}
+.xau-prox-pill-top em.is-rise {
+  color: var(--terminal-rise);
+}
+.xau-prox-pill-top em.is-fall {
+  color: var(--terminal-fall);
+}
+.xau-prox-pill small {
+  font-size: 10.5px;
+  color: var(--terminal-text-muted);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+/* CHART DYNAMIC INDICATOR LEGEND BAR */
+.xau-ind-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 4px 10px 6px;
+  font-size: 11.5px;
+  color: var(--terminal-text-soft);
+  border-bottom: 1px solid var(--terminal-border);
+  background: var(--terminal-panel);
+}
+.xau-ind-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+.xau-ind-chip b {
+  font-weight: 700;
+  color: var(--terminal-text);
+}
+.xau-ind-chip b.is-rise {
+  color: var(--terminal-rise);
+}
+.xau-ind-chip b.is-fall {
+  color: var(--terminal-fall);
+}
+.xau-ind-chip small {
+  font-size: 11px;
+  color: var(--terminal-text-muted);
+}
+.xau-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.xau-dot.is-rise { background: var(--terminal-rise); }
+.xau-dot.is-fall { background: var(--terminal-fall); }
+.xau-dot.is-accent { background: var(--terminal-accent); }
+.xau-dot.is-purple { background: #7c3aed; }
