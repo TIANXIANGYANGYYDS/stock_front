@@ -16,7 +16,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  fetchXauusdLiveTick,
   fetchXauusdSnapshot,
+  type XauusdCandle,
   type XauusdPeriod,
   type XauusdSizing,
   type XauusdSnapshot,
@@ -38,6 +40,7 @@ const SIZING_OPTIONS: Array<{ id: XauusdSizing; label: string; tip: string }> = 
   { id: 'lot010', label: '0.10手 ($10/点)', tip: '10 盎司：黄金每波动 1 点 = 账户盈亏 $10' },
 ];
 const REFRESH_MS = 15_000;
+const TICK_REFRESH_MS = 1_500;
 
 function fmtUsd(v: number, signed = false): string {
   if (!Number.isFinite(v)) return '--';
@@ -79,6 +82,7 @@ export function XauusdWorkspace() {
   const [focusSeq, setFocusSeq] = useState<number>(0);
 
   const [data, setData] = useState<XauusdSnapshot | null>(null);
+  const [liveCandle, setLiveCandle] = useState<XauusdCandle | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +114,7 @@ export function XauusdWorkspace() {
         );
         if (controller.signal.aborted) return;
         setData(snap);
+        setLiveCandle(snap.candles.length ? snap.candles[snap.candles.length - 1] : null);
         setError(null);
       } catch (err: unknown) {
         if (controller.signal.aborted) return;
@@ -138,6 +143,58 @@ export function XauusdWorkspace() {
     }, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [autoRefresh, focusTs, loadSnapshot]);
+
+  useEffect(() => {
+    if (!autoRefresh || focusTs !== null) return;
+    let active = true;
+    const pollTick = async () => {
+      try {
+        const tick = await fetchXauusdLiveTick({ sizing, timeframe, period });
+        if (!active) return;
+        if (tick.forming_candle) {
+          setLiveCandle(tick.forming_candle);
+        }
+        setData((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            meta: {
+              ...prev.meta,
+              updated_at_epoch: tick.meta.updated_at_epoch,
+              updated_at_bj: tick.meta.updated_at_bj,
+              latest_bar_age_seconds: tick.meta.latest_bar_age_seconds,
+              is_live_fresh: tick.meta.is_live_fresh,
+              is_tick_live: tick.meta.is_tick_live,
+              data_source: tick.meta.data_source,
+              spread_points: tick.meta.spread_points,
+              spread_usd: tick.meta.spread_points,
+            },
+            quote: tick.quote,
+            live_execution: {
+              ...prev.live_execution,
+              position: tick.position,
+            },
+            metrics: {
+              ...prev.metrics,
+              net_points: tick.metrics.net_points,
+              net_pnl: tick.metrics.net_pnl,
+              equity: tick.metrics.equity,
+              ret_pct: tick.metrics.ret_pct,
+            },
+          };
+        });
+      } catch {
+        // Keep last quote silently; 15s snapshot loop handles recovery
+      }
+    };
+    const timer = window.setInterval(() => {
+      void pollTick();
+    }, TICK_REFRESH_MS);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [autoRefresh, focusTs, sizing, timeframe, period]);
 
   const handleSelectPeriod = (p: XauusdPeriod) => {
     setFocusedUid(null);
@@ -244,7 +301,7 @@ export function XauusdWorkspace() {
               <strong>现货黄金</strong>
               <span className="xau-code">XAUUSD</span>
               <span className={`xau-live-badge ${meta.is_live_fresh ? 'is-online' : 'is-delayed'}`}>
-                <i /> {meta.is_live_fresh ? '实时行情' : '行情延迟'} · {meta.updated_at_bj.slice(5)} ({fmtAge(meta.latest_bar_age_seconds)})
+                <i /> {meta.is_tick_live ? '秒级实时' : (meta.is_live_fresh ? '1m实时' : '行情延迟')} · {meta.updated_at_bj.slice(5)} ({fmtAge(meta.latest_bar_age_seconds)})
               </span>
             </div>
             <div className="xau-price-line">
@@ -298,7 +355,7 @@ export function XauusdWorkspace() {
               title="15 秒自动同步最新 1 分钟行情并刷新当前形成中 K 线"
             >
               {autoRefresh && focusTs === null ? <Pause size={13} /> : <Play size={13} />}
-              <span>{focusTs !== null ? '定位暂停刷新' : autoRefresh ? '15s 自动' : '已暂停'}</span>
+              <span>{focusTs !== null ? '定位暂停刷新' : autoRefresh ? '秒级同步' : '已暂停'}</span>
             </button>
 
             <button
@@ -447,6 +504,7 @@ export function XauusdWorkspace() {
             timeframe={timeframe}
             markerMode={markerMode}
             datasetKey={datasetKey}
+            liveCandle={focusTs === null ? liveCandle : null}
             onSelectTradeUid={(uid) => {
               const found = data.trades.find((t) => t.trade_uid === uid);
               if (found) locateTrade(found, false);

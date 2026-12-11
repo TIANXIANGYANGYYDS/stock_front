@@ -11,6 +11,7 @@ export interface XauusdMeta {
   updated_at_bj: string;
   latest_bar_age_seconds: number;
   is_live_fresh: boolean;
+  is_tick_live?: boolean;
   data_source: string;
   spread_points: number;
   spread_usd: number;
@@ -39,6 +40,8 @@ export interface XauusdQuote {
   m5_adx: number;
   m15_adx: number;
   m15_er: number;
+  is_live_tick?: boolean;
+  tick_source?: string;
 }
 
 export interface XauusdBenchmark18m {
@@ -277,4 +280,46 @@ export async function fetchXauusdSnapshot(
   );
   const payload = (await response.json()) as { data: XauusdSnapshot };
   return payload.data;
+}
+
+
+export interface XauusdLiveTickPayload {
+  meta: {
+    updated_at_epoch: number;
+    updated_at_bj: string;
+    latest_bar_age_seconds: number;
+    is_live_fresh: boolean;
+    is_tick_live: boolean;
+    data_source: string;
+    spread_points: number;
+    latest_1m_epoch: number;
+  };
+  quote: XauusdQuote;
+  position: XauusdPosition | null;
+  metrics: {
+    net_points: number;
+    net_pnl: number;
+    equity: number;
+    ret_pct: number;
+  };
+  forming_candle: XauusdCandle | null;
+}
+
+export async function fetchXauusdLiveTick(
+  params: {
+    sizing: XauusdSizing;
+    timeframe: XauusdTimeframe;
+    period: XauusdPeriod;
+  },
+  signal?: AbortSignal,
+): Promise<XauusdLiveTickPayload> {
+  const qs = new URLSearchParams({
+    sizing: params.sizing,
+    timeframe: params.timeframe,
+    period: params.period,
+  });
+  const res = await requestResponse<{ data: XauusdLiveTickPayload }>(`/api/v1/xauusd/live-tick?${qs.toString()}`, {
+    signal,
+  });
+  return res.data;
 }

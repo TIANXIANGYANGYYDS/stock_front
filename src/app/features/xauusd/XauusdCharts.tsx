@@ -91,6 +91,7 @@ export function XauusdKlineChart({
   timeframe,
   markerMode,
   datasetKey,
+  liveCandle,
   onSelectTradeUid,
 }: {
   candles: XauusdCandle[];
@@ -101,6 +102,7 @@ export function XauusdKlineChart({
   timeframe: XauusdTimeframe;
   markerMode: MarkerFilterMode;
   datasetKey: string;
+  liveCandle?: XauusdCandle | null;
   onSelectTradeUid?: (uid: string) => void;
 }) {
   const { appearance } = useAppearance();
@@ -123,6 +125,27 @@ export function XauusdKlineChart({
     for (const c of candles) map.set(c.time, c);
     candlesMapRef.current = map;
   }, [candles]);
+
+  useEffect(() => {
+    if (!liveCandle) return;
+    candlesMapRef.current.set(liveCandle.time, liveCandle);
+    const series = seriesRef.current;
+    if (!series || candles.length === 0) return;
+    const lastTime = candles[candles.length - 1].time;
+    if (liveCandle.time >= lastTime) {
+      try {
+        series.update({
+          time: liveCandle.time as UTCTimestamp,
+          open: liveCandle.open,
+          high: liveCandle.high,
+          low: liveCandle.low,
+          close: liveCandle.close,
+        });
+      } catch {
+        // Ignore out-of-order transition between 1m close and snapshot sync
+      }
+    }
+  }, [liveCandle, candles]);
 
   useEffect(() => {
     const mMap = new Map<number, XauusdMarker[]>();
