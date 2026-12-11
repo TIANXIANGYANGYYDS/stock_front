@@ -63,7 +63,7 @@ function fmtAge(seconds: number): string {
 }
 
 export function XauusdWorkspace() {
-  const [strategyId, setStrategyId] = useState<string>('H_BI_ATR');
+  const STRATEGY_ID = 'A_BI_Q60_ATR';
   const [sizing, setSizing] = useState<XauusdSizing>('lot005');
   const [timeframe, setTimeframe] = useState<XauusdTimeframe>('15m');
   const [period, setPeriod] = useState<XauusdPeriod>('dec_live');
@@ -99,7 +99,7 @@ export function XauusdWorkspace() {
       try {
         const snap = await fetchXauusdSnapshot(
           {
-            strategy: strategyId,
+            strategy: STRATEGY_ID,
             sizing,
             timeframe,
             bars: 1500,
@@ -121,7 +121,7 @@ export function XauusdWorkspace() {
         }
       }
     },
-    [strategyId, sizing, timeframe, period, focusTs],
+    [sizing, timeframe, period, focusTs],
   );
 
   useEffect(() => {
@@ -139,11 +139,6 @@ export function XauusdWorkspace() {
     return () => window.clearInterval(timer);
   }, [autoRefresh, focusTs, loadSnapshot]);
 
-  const handleSelectStrategy = (id: string) => {
-    setFocusedUid(null);
-    setFocusTs(null);
-    setStrategyId(id);
-  };
   const handleSelectPeriod = (p: XauusdPeriod) => {
     setFocusedUid(null);
     setFocusTs(null);
@@ -231,12 +226,12 @@ export function XauusdWorkspace() {
     );
   }
 
-  const { meta, quote, strategy, strategy_cards, signal_matrix, regime_states, condition_checks, live_execution, metrics } = data;
+  const { meta, quote, strategy, signal_matrix, regime_states, condition_checks, live_execution, metrics } = data;
   const pos = live_execution.position;
   const risk = live_execution.risk_state;
   const chgTone = quote.change_24h_usd >= 0 ? 'is-rise' : 'is-fall';
   const pnlTone = metrics.net_points >= 0 ? 'is-rise' : 'is-fall';
-  const datasetKey = `${strategyId}:${sizing}:${timeframe}:${period}:${focusTs ?? 'live'}`;
+  const datasetKey = `${STRATEGY_ID}:${sizing}:${timeframe}:${period}:${focusTs ?? 'live'}`;
   const passCount = condition_checks.filter((c) => c.passed).length;
 
   return (
@@ -318,38 +313,34 @@ export function XauusdWorkspace() {
           </div>
         </div>
 
-        {/* 4 PURE-GOLD-POINTS STRATEGY TABS */}
-        <div className="xau-strat-strip" role="tablist" aria-label="策略选择">
-          {strategy_cards.map((card) => {
-            const active = card.id === strategyId;
-            const sideLabel =
-              card.current_side === 'LONG' ? '持多' :
-              card.current_side === 'SHORT' ? '持空' :
-              card.current_side === 'PORTFOLIO' ? '子仓持仓' : '空仓';
-            const cardTone = card.window_points >= 0 ? 'is-rise' : 'is-fall';
-            return (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={active}
-                key={card.id}
-                className={`xau-strat-tab ${active ? 'is-active' : ''}`}
-                onClick={() => handleSelectStrategy(card.id)}
-              >
-                <div className="xau-st-row1">
-                  <strong>{card.short_name}</strong>
-                  <span className="xau-st-badge">{card.badge}</span>
-                  <span className={`xau-st-pos is-${card.current_side.toLowerCase()}`}>{sideLabel}</span>
-                </div>
-                <div className="xau-st-row2">
-                  <span>
-                    区间 <b className={cardTone}>{fmtPts(card.window_points, 1)}</b> ({fmtUsd(card.window_pnl, true)})
-                  </span>
-                  <span>{card.window_trades}笔 · 18M +{card.points_18m.toFixed(0)}点 (夏普{card.sharpe_18m.toFixed(2)})</span>
-                </div>
-              </button>
-            );
-          })}
+        {/* FINALIZED SINGLE-STRATEGY LIVE SUMMARY BAR */}
+        <div className="xau-single-bar" data-testid="xauusd-single-bar">
+          <div className="xau-single-left">
+            <strong>{strategy.short_name}</strong>
+            <span className="xau-st-badge">{strategy.badge}</span>
+            <span className="xau-params-chip">{strategy.params_tag || 'Q-Trend mult=0.8 · ATR=14 · MACD(8,21,5)'}</span>
+            <span className={`xau-st-pos is-${pos ? pos.side.toLowerCase() : 'flat'}`}>
+              {pos ? (pos.side === 'LONG' ? '持多中' : '持空中') : '空仓待机'}
+            </span>
+          </div>
+          <div className="xau-single-right">
+            <div className="xau-single-stat">
+              <span>区间净点数</span>
+              <b className={pnlTone}>
+                {fmtPts(metrics.net_points, 1)} <small>({fmtUsd(metrics.net_pnl, true)})</small>
+              </b>
+            </div>
+            <div className="xau-single-stat">
+              <span>成交 / 胜率</span>
+              <b>{metrics.trades} 笔 · {metrics.win_rate_pct.toFixed(1)}%</b>
+            </div>
+            <div className="xau-single-stat">
+              <span>17.4M 全周期基准</span>
+              <b className="is-rise">
+                +{strategy.benchmark_18m.net_points.toLocaleString('en-US', { maximumFractionDigits: 1 })} 点 · 夏普 {strategy.benchmark_18m.sharpe.toFixed(2)}
+              </b>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -511,25 +502,6 @@ export function XauusdWorkspace() {
                   <div><span>持仓时长</span><b>{pos.holding_minutes.toFixed(0)} 分钟</b></div>
                 </div>
               </div>
-            ) : strategy.id === 'PORT_HA_DUAL' ? (
-              <div className="xau-sub-grid">
-                {live_execution.sub_positions.map((sp) => (
-                  <div className="xau-sub-item" key={sp.id}>
-                    <div className="xau-sub-line1">
-                      <strong>{sp.name}</strong>
-                      <span className="xau-sub-weight">{sp.weight_pct}%</span>
-                      <b className={sp.window_points >= 0 ? 'is-rise' : 'is-fall'}>
-                        {fmtPts(sp.window_points, 1)} ({fmtUsd(sp.window_pnl_usd, true)})
-                      </b>
-                    </div>
-                    <div className="xau-sub-line2">
-                      {sp.position
-                        ? `持${sp.position.side === 'LONG' ? '多' : '空'} ${sp.position.lots}手 @${sp.position.entry_price.toFixed(1)} · 保护线 ${sp.position.current_stop_price.toFixed(1)} (${fmtPts(sp.position.floating_points, 1)})`
-                        : `空仓待机 · ${sp.window_trades}笔 (胜率 ${sp.window_win_rate.toFixed(0)}%)`}
-                    </div>
-                  </div>
-                ))}
-              </div>
             ) : null}
 
             <div className="xau-risk-row">
@@ -675,7 +647,6 @@ export function XauusdWorkspace() {
                 <thead>
                   <tr>
                     <th>#</th>
-                    {strategy.id === 'PORT_HA_DUAL' && <th>子策略</th>}
                     <th>方向</th>
                     <th>手数</th>
                     <th>开仓时间 (北京时间 / UTC+2)</th>
@@ -700,7 +671,6 @@ export function XauusdWorkspace() {
                         onClick={() => locateTrade(tr, true)}
                       >
                         <td className="is-muted">{tr.id}</td>
-                        {strategy.id === 'PORT_HA_DUAL' && <td><span className="xau-tag">{tr.sub_strategy}</span></td>}
                         <td>
                           <span className={`xau-pill ${tr.side === 'LONG' ? 'is-rise' : 'is-short-blue'}`}>
                             {tr.side === 'LONG' ? '做多' : '做空'}

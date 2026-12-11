@@ -59,6 +59,7 @@ export interface XauusdStrategyInfo {
   badge: string;
   mode: string;
   mode_label: string;
+  params_tag?: string;
   sizing: XauusdSizing;
   sizing_label: string;
   usd_per_point: number;
