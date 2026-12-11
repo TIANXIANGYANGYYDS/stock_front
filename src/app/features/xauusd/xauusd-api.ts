@@ -313,13 +313,15 @@ export async function fetchXauusdLiveTick(
   },
   signal?: AbortSignal,
 ): Promise<XauusdLiveTickPayload> {
-  const qs = new URLSearchParams({
-    sizing: params.sizing,
-    timeframe: params.timeframe,
-    period: params.period,
-  });
-  const res = await requestResponse<{ data: XauusdLiveTickPayload }>(`/api/v1/xauusd/live-tick?${qs.toString()}`, {
-    signal,
-  });
-  return res.data;
+  const response = await requestResponse(
+    '/api/v1/xauusd/live-tick',
+    {
+      sizing: params.sizing,
+      timeframe: params.timeframe,
+      period: params.period,
+    },
+    { signal, cache: 'no-store' },
+  );
+  const payload = (await response.json()) as { data: XauusdLiveTickPayload };
+  return payload.data;
 }
